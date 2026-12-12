@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import { 
   Play, 
   RotateCcw, 
@@ -6,9 +6,13 @@ import {
   Keyboard,
   Timer,
   ArrowRight,
-  Pause
+  Pause,
+  Sparkles,
+  AlignLeft,
 } from 'lucide-react';
 import TechIcon from '../TechIcon';
+import IDEKeyboardVisualizer from './IDEKeyboardVisualizer';
+import { tokenizeCode, getTokenStyle } from '../../utils/syntaxHighlighter';
 
 export default function IDEEditorView({
   theme = {},
@@ -33,11 +37,15 @@ export default function IDEEditorView({
   hasNextLesson = false,
   onNextLesson,
   isPaused = false,
+  ghostIndex = 0,
+  smartIndent = true,
+  setSmartIndent,
 }) {
   const containerRef = useRef(null);
   const hiddenInputRef = useRef(null);
   const activeCharRef = useRef(null);
   const [isFocused, setIsFocused] = useState(true);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
 
   // Focus input automatically on mount or lesson change
   useEffect(() => {
@@ -55,15 +63,32 @@ export default function IDEEditorView({
     }
   }, [cursorIndex]);
 
+  // Keyboard shortcut: ⌘J to toggle Keyboard Guide
+  useEffect(() => {
+    const handleGuideShortcut = (e) => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === 'j' || e.key === 'J')) {
+        e.preventDefault();
+        setIsKeyboardOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGuideShortcut);
+    return () => window.removeEventListener('keydown', handleGuideShortcut);
+  }, []);
+
   const handleContainerClick = () => {
     hiddenInputRef.current?.focus();
     setIsFocused(true);
   };
 
-  if (!lesson) return null;
-
-  const targetText = lesson.content || '';
+  const targetText = lesson?.content || '';
   const lines = targetText.split('\n');
+
+  // Compute syntax tokens across the entire snippet
+  const charTokens = useMemo(() => {
+    return tokenizeCode(targetText, language || lesson?.language || 'python');
+  }, [targetText, language, lesson?.language]);
+
+  if (!lesson) return null;
 
   // Format time countdown if in timed test mode
   const isTimed = timeLimit > 0;
@@ -87,9 +112,7 @@ export default function IDEEditorView({
     xl: 'text-base sm:text-lg leading-loose tracking-wide',
   }[fontSize] || 'text-sm sm:text-base leading-loose tracking-normal';
 
-  const pendingStyle = highContrast 
-    ? 'text-[#f5f5f7] opacity-80' 
-    : theme.pending || 'text-[#86868b]';
+  const currentExpectedChar = targetText[cursorIndex] || '';
 
   return (
     <div className={`flex-1 flex flex-col min-w-0 ${theme.editorBg || 'bg-[#000000]'} overflow-hidden select-none font-mono transition-colors`}>
@@ -124,6 +147,36 @@ export default function IDEEditorView({
             </div>
           )}
 
+          {/* Smart Indent Toggle */}
+          {setSmartIndent && (
+            <button
+              onClick={() => setSmartIndent(!smartIndent)}
+              className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                smartIndent
+                  ? 'border-sky-500/40 bg-sky-500/10 text-sky-300'
+                  : 'border-white/10 text-[#86868b] bg-white/[0.03]'
+              }`}
+              title="Smart Auto-Indent on Enter"
+            >
+              <AlignLeft className="w-3.5 h-3.5" />
+              <span className="hidden lg:inline">{smartIndent ? 'Smart Indent' : 'Raw Indent'}</span>
+            </button>
+          )}
+
+          {/* Keyboard Guide Toggle (⌘J) */}
+          <button
+            onClick={() => setIsKeyboardOpen((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+              isKeyboardOpen
+                ? 'border-[#2997ff]/40 bg-[#2997ff]/15 text-[#2997ff] font-semibold'
+                : 'border-white/10 text-[#86868b] hover:text-[#f5f5f7] bg-white/[0.03]'
+            }`}
+            title="Toggle Visual Keyboard Guide (⌘J)"
+          >
+            <Keyboard className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Key Guide</span>
+          </button>
+
           {/* Contrast Toggle */}
           <button
             onClick={() => setHighContrast(!highContrast)}
@@ -138,7 +191,7 @@ export default function IDEEditorView({
             <span className="hidden md:inline">Contrast</span>
           </button>
 
-          {/* Font Size Capsule (Hidden on small mobile screens to preserve layout) */}
+          {/* Font Size Capsule */}
           <div className="hidden sm:flex items-center bg-white/[0.05] p-0.5 rounded-full border border-white/10 text-xs">
             {['normal', 'large', 'xl'].map((sz) => (
               <button
@@ -190,11 +243,11 @@ export default function IDEEditorView({
             )}
           </button>
 
-          {/* If completed and has next lesson, show Next button */}
+          {/* Advance Button */}
           {status === 'completed' && hasNextLesson && onNextLesson && (
             <button
               onClick={onNextLesson}
-              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#30d158] hover:bg-[#28b84c] text-black font-semibold text-xs transition-all shadow-[0_2px_10px_rgba(48,209,88,0.3)] cursor-pointer"
+              className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#30d158] hover:bg-[#28b84c] text-black font-semibold text-xs transition-all shadow-[0_2px_10px_rgba(48,209,88,0.3)] cursor-pointer animate-pulse"
               title="Advance to next exercise"
             >
               <span>Next</span>
@@ -299,12 +352,21 @@ export default function IDEEditorView({
                     const thisCharIdx = lineStartIdx + charIdx;
                     const hasBeenTyped = thisCharIdx < userInput.length;
                     const isCursor = thisCharIdx === cursorIndex;
+                    const isGhostCursor = ghostIndex > 0 && thisCharIdx === ghostIndex && thisCharIdx > cursorIndex;
                     const isCorrect = hasBeenTyped && userInput[thisCharIdx] === char;
                     const isMistake = hasBeenTyped && !isCorrect;
 
-                    let charClass = pendingStyle;
-                    if (isCorrect) charClass = theme.correct || 'text-[#30d158] font-semibold drop-shadow-[0_0_8px_rgba(48,209,88,0.4)]';
-                    else if (isMistake) charClass = theme.incorrect || 'text-white bg-[#ff453a] px-0.5 rounded font-bold underline decoration-[#ff9f0a]';
+                    const tokenType = charTokens[thisCharIdx] || 'plain';
+
+                    let charClass = '';
+                    if (isCorrect) {
+                      charClass = getTokenStyle(tokenType, false, highContrast);
+                    } else if (isMistake) {
+                      charClass = 'text-white bg-[#ff453a] px-0.5 rounded font-bold underline decoration-[#ff9f0a]';
+                    } else {
+                      // Pending text with token syntax highlighting!
+                      charClass = getTokenStyle(tokenType, true, highContrast);
+                    }
 
                     return (
                       <span
@@ -314,12 +376,21 @@ export default function IDEEditorView({
                           isCursor ? 'rounded-xs ring-2 ring-[#2997ff]/80 bg-white/20 text-white font-bold' : ''
                         }`}
                       >
-                        {/* Blinking Cursor Bar */}
+                        {/* Blinking Main Cursor Bar */}
                         {isCursor && isFocused && (
                           <span
-                            className={`absolute -left-[1px] top-0 bottom-0 w-[2.5px] ${theme.cursor || 'bg-[#2997ff]'} animate-cursor-blink shadow-[0_0_8px_rgba(41,151,255,0.85)]`}
+                            className={`absolute -left-[1px] top-0 bottom-0 w-[2.5px] ${theme.cursor || 'bg-[#2997ff]'} animate-cursor-blink shadow-[0_0_8px_rgba(41,151,255,0.85)] z-10`}
                           />
                         )}
+
+                        {/* Ghost Cursor (PB Pace) */}
+                        {isGhostCursor && (
+                          <span
+                            className="absolute -left-[1px] top-0 bottom-0 w-[2px] bg-purple-400/80 shadow-[0_0_8px_rgba(192,132,252,0.8)] z-0"
+                            title="Personal Best Ghost Pace"
+                          />
+                        )}
+
                         {char === ' ' ? (
                           isMistake ? (
                             <span className="text-white bg-[#ff453a] px-0.5 rounded font-bold underline">␣</span>
@@ -337,6 +408,7 @@ export default function IDEEditorView({
                   {!isLastLine && (() => {
                     const newlineIdx = lineStartIdx + lineChars.length;
                     const isCursor = newlineIdx === cursorIndex;
+                    const isGhostCursor = ghostIndex > 0 && newlineIdx === ghostIndex && newlineIdx > cursorIndex;
                     const hasBeenTyped = newlineIdx < userInput.length;
                     const isCorrect = hasBeenTyped && userInput[newlineIdx] === '\n';
                     const isMistake = hasBeenTyped && !isCorrect;
@@ -346,12 +418,18 @@ export default function IDEEditorView({
                         key="newline"
                         ref={isCursor ? activeCharRef : null}
                         className={`relative inline-block text-xs font-mono ml-2.5 ${
-                          isCorrect ? theme.correct : isMistake ? theme.incorrect : 'text-[#86868b]/40'
+                          isCorrect ? 'text-[#30d158]' : isMistake ? 'text-white bg-[#ff453a] px-0.5 rounded font-bold' : 'text-[#86868b]/40'
                         } ${isCursor ? 'ring-2 ring-[#2997ff]/80 bg-white/20' : ''}`}
                       >
                         {isCursor && isFocused && (
                           <span
-                            className={`absolute -left-[1px] top-0 bottom-0 w-[2.5px] ${theme.cursor || 'bg-[#2997ff]'} animate-cursor-blink shadow-[0_0_8px_rgba(41,151,255,0.85)]`}
+                            className={`absolute -left-[1px] top-0 bottom-0 w-[2.5px] ${theme.cursor || 'bg-[#2997ff]'} animate-cursor-blink shadow-[0_0_8px_rgba(41,151,255,0.85)] z-10`}
+                          />
+                        )}
+
+                        {isGhostCursor && (
+                          <span
+                            className="absolute -left-[1px] top-0 bottom-0 w-[2px] bg-purple-400/80 shadow-[0_0_8px_rgba(192,132,252,0.8)] z-0"
                           />
                         )}
                         ↵
@@ -364,6 +442,14 @@ export default function IDEEditorView({
           })}
         </div>
       </div>
+
+      {/* 4. Docked Visual Touch-Typing Keyboard Guide */}
+      <IDEKeyboardVisualizer
+        targetChar={currentExpectedChar}
+        isOpen={isKeyboardOpen}
+        onClose={() => setIsKeyboardOpen(false)}
+        theme={theme}
+      />
     </div>
   );
 }

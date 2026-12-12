@@ -10,7 +10,7 @@ const LEGACY_STORAGE_KEY_STATS = 'termtype_lifetime_stats';
 export function saveTestResult({
   language = 'python',
   title = 'Untitled Test',
-  mode = 'lesson', // 'lesson' | 'timed' | 'playground'
+  mode = 'lesson', // 'lesson' | 'timed' | 'playground' | 'symbol'
   netWpm = 0,
   rawWpm = 0,
   accuracy = 100,
@@ -35,8 +35,8 @@ export function saveTestResult({
       timestamp,
     };
 
-    // Store up to 200 recent runs
-    const updatedHistory = [newEntry, ...existingHistory].slice(0, 200);
+    // Store up to 250 recent runs
+    const updatedHistory = [newEntry, ...existingHistory].slice(0, 250);
     localStorage.setItem(STORAGE_KEY_TESTS, JSON.stringify(updatedHistory));
 
     return newEntry;
@@ -105,6 +105,60 @@ export function getLifetimeStats() {
   };
 }
 
+// Compute active daily coding streak
+export function getDailyStreak() {
+  const history = getTestHistory();
+  if (history.length === 0) return 0;
+
+  // Extract unique calendar days in YYYY-MM-DD
+  const daysSet = new Set(
+    history.map((h) => {
+      const d = new Date(h.timestamp);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    })
+  );
+
+  const today = new Date();
+  const formatDay = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  let checkDate = new Date(today);
+  let streak = 0;
+
+  // Check if practiced today
+  if (!daysSet.has(formatDay(checkDate))) {
+    // If not practiced today, check if practiced yesterday to preserve streak
+    checkDate.setDate(checkDate.getDate() - 1);
+    if (!daysSet.has(formatDay(checkDate))) {
+      return 0;
+    }
+  }
+
+  // Count backwards consecutive days
+  while (daysSet.has(formatDay(checkDate))) {
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+
+  return streak;
+}
+
+// Get personal best (PB) for a specific snippet or lesson
+export function getPersonalBestForSnippet(title) {
+  if (!title) return null;
+  const history = getTestHistory();
+  const matches = history.filter((h) => h.title === title || h.id?.includes(title));
+  if (matches.length === 0) return null;
+
+  let best = matches[0];
+  for (const item of matches) {
+    if (item.netWpm > best.netWpm) {
+      best = item;
+    }
+  }
+  return best;
+}
+
 // Aggregate problem keys (most frequent typing mistakes across all tests)
 export function getProblemKeys() {
   const history = getTestHistory();
@@ -122,7 +176,7 @@ export function getProblemKeys() {
 
   // Convert to sorted array
   return Object.entries(keyFrequency)
-    .map(([key, count]) => ({ key, count }))
+    .map(([key, count]) => ({ key, char: key, count }))
     .sort((a, b) => b.count - a.count);
 }
 
@@ -163,6 +217,13 @@ export const BADGES = [
     check: (history, stats) => stats.bestWpm >= 60,
   },
   {
+    id: 'speed_90',
+    title: 'Staff Velocity',
+    description: 'Blazed past 90+ Net WPM on real syntax',
+    icon: 'Sparkles',
+    check: (history, stats) => stats.bestWpm >= 90,
+  },
+  {
     id: 'precision_master',
     title: 'Zero Syntax Error',
     description: 'Achieved 100% accuracy on a complete test',
@@ -175,6 +236,13 @@ export const BADGES = [
     description: 'Spent over 10 minutes actively typing code',
     icon: 'Clock',
     check: (history, stats) => stats.totalTimeSeconds >= 600,
+  },
+  {
+    id: 'streak_3d',
+    title: 'Consistent Coder',
+    description: 'Maintained a 3-day daily typing streak',
+    icon: 'Flame',
+    check: () => getDailyStreak() >= 3,
   },
   {
     id: 'polyglot_coder',

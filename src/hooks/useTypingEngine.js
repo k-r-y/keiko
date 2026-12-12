@@ -5,6 +5,8 @@ import { soundEngine } from '../utils/sound';
 export function useTypingEngine({
   targetSnippet,
   timeLimit = 0, // 0 means finish snippet mode, > 0 means countdown mode (seconds)
+  smartIndent = true,
+  personalBestWpm = 0,
   onComplete,
 }) {
   const targetText = targetSnippet ? targetSnippet.content : '';
@@ -19,6 +21,7 @@ export function useTypingEngine({
   const [errorCount, setErrorCount] = useState(0);
   const [errorKeys, setErrorKeys] = useState({});
   const [wpmHistory, setWpmHistory] = useState([]);
+  const [ghostIndex, setGhostIndex] = useState(0);
 
   const inputRef = useRef(null);
   const timerIntervalRef = useRef(null);
@@ -50,9 +53,7 @@ export function useTypingEngine({
         if (lastKeyTimeRef.current) {
           const idleTime = Date.now() - lastKeyTimeRef.current;
           if (idleTime >= 5000) {
-            // 5 seconds elapsed without any keypress -> pause!
             if (currentBurstStartRef.current) {
-              // Credit time up to the last actual keypress
               accumulatedMsRef.current += Math.max(0, lastKeyTimeRef.current - currentBurstStartRef.current);
               currentBurstStartRef.current = null;
             }
@@ -83,10 +84,11 @@ export function useTypingEngine({
     }
   }, [status, isPaused, timeLimit]);
 
-  // WPM history tracker for live graphs (ticks only when running and active)
+  // WPM history tracker and Ghost cursor updater
   useEffect(() => {
     if (status === 'running' && !isPaused && startTime) {
       const historyInterval = setInterval(() => {
+        const activeSecs = getActiveSeconds();
         const currentStats = calculateStats({
           input: userInput,
           target: targetText,
@@ -95,17 +97,24 @@ export function useTypingEngine({
           startTime,
           endTime: null,
           errorKeys,
-          activeSeconds: getActiveSeconds(),
+          activeSeconds: activeSecs,
         });
+
         setWpmHistory((prev) => [
           ...prev,
-          { time: Math.round(getActiveSeconds()), wpm: currentStats.netWpm, raw: currentStats.rawWpm },
+          { time: Math.round(activeSecs), wpm: currentStats.netWpm, raw: currentStats.rawWpm },
         ]);
-      }, 1000);
+
+        if (personalBestWpm > 0 && targetText.length > 0) {
+          const pbCps = (personalBestWpm * 5) / 60;
+          const ghostPos = Math.min(targetText.length, Math.floor(activeSecs * pbCps));
+          setGhostIndex(ghostPos);
+        }
+      }, 500);
 
       return () => clearInterval(historyInterval);
     }
-  }, [status, isPaused, startTime, userInput, totalKeyStrokes, errorCount, errorKeys, targetText, getActiveSeconds]);
+  }, [status, isPaused, startTime, userInput, totalKeyStrokes, errorCount, errorKeys, targetText, getActiveSeconds, personalBestWpm]);
 
   const resetTest = useCallback(() => {
     setUserInput('');
@@ -119,6 +128,7 @@ export function useTypingEngine({
     setErrorCount(0);
     setErrorKeys({});
     setWpmHistory([]);
+    setGhostIndex(0);
     accumulatedMsRef.current = 0;
     currentBurstStartRef.current = null;
     lastKeyTimeRef.current = null;
@@ -212,7 +222,6 @@ export function useTypingEngine({
         currentBurstStartRef.current = now;
         lastKeyTimeRef.current = now;
       } else if (status === 'running') {
-        // If it was paused after 5s idle, resume typing!
         if (isPaused) {
           setIsPaused(false);
           currentBurstStartRef.current = now;
@@ -232,15 +241,18 @@ export function useTypingEngine({
       for (let i = 0; i < chunk.length; i++) {
         let ch = chunk[i];
         if (ch === '\r') continue;
+
+        // Smart Tab key expansion
         if (ch === '\t' || ch === 'Tab') {
-          if (targetText[currentIdx] === '\t') {
+          const remainder = targetText.slice(currentIdx);
+          const spaceMatch = remainder.match(/^ +/);
+          if (spaceMatch && spaceMatch[0]) {
+            const spaceCount = Math.min(spaceMatch[0].length, 4);
+            ch = ' '.repeat(spaceCount);
+          } else if (targetText[currentIdx] === '\t') {
             ch = '\t';
-          } else if (targetText.slice(currentIdx, currentIdx + 4) === '    ') {
-            ch = '    ';
-          } else if (targetText.slice(currentIdx, currentIdx + 2) === '  ') {
-            ch = '  ';
           } else {
-            ch = '  ';
+            ch = '    ';
           }
         }
 
@@ -258,6 +270,18 @@ export function useTypingEngine({
 
         currentInput += ch;
         currentIdx += ch.length;
+
+        // Smart Indent on Enter: Auto-fill leading spaces of the new line
+        if (smartIndent && isCorrect && ch === '\n' && currentIdx < targetText.length) {
+          const remainderAfterNewline = targetText.slice(currentIdx);
+          const indentMatch = remainderAfterNewline.match(/^[ \t]+/);
+          if (indentMatch && indentMatch[0]) {
+            const autoSpaces = indentMatch[0];
+            currentInput += autoSpaces;
+            currentIdx += autoSpaces.length;
+            newTotalStrokes += autoSpaces.length;
+          }
+        }
       }
 
       if (hasError) {
@@ -305,10 +329,10 @@ export function useTypingEngine({
         }
       }
     },
-    [cursorIndex, errorCount, errorKeys, isPaused, onComplete, startTime, status, targetText, timeLimit, totalKeyStrokes, userInput]
+    [cursorIndex, errorCount, errorKeys, isPaused, onComplete, smartIndent, startTime, status, targetText, timeLimit, totalKeyStrokes, userInput]
   );
 
-  // Core processing function for backspacing
+  // Core processing function for backspacing with smart indentation collapse
   const processBackspace = useCallback(() => {
     const now = Date.now();
     if (status === 'running') {
@@ -322,16 +346,25 @@ export function useTypingEngine({
     if (status === 'completed') return;
 
     if (userInput.length > 0) {
-      const nextInput = userInput.slice(0, -1);
+      let removeCount = 1;
+      if (smartIndent) {
+        const lastLine = userInput.split('\n').pop() || '';
+        if (lastLine.length > 0 && /^\s+$/.test(lastLine)) {
+          removeCount = lastLine.length % 4 === 0 ? 4 : (lastLine.length % 2 === 0 ? 2 : 1);
+          removeCount = Math.min(removeCount, lastLine.length);
+        }
+      }
+
+      const nextInput = userInput.slice(0, -removeCount);
       setUserInput(nextInput);
       setCursorIndex(nextInput.length);
       soundEngine.playKeySound(false, false);
     }
-  }, [isPaused, status, userInput]);
+  }, [isPaused, smartIndent, status, userInput]);
 
   const handleKeyDown = useCallback(
     (e) => {
-      // Don't capture shortcuts like Cmd+R, Ctrl+C, etc.
+      // Don't capture system shortcuts
       if (e.metaKey || e.ctrlKey || e.altKey) {
         if (e.key === 'Backspace' && (e.metaKey || e.altKey || e.ctrlKey)) {
           e.preventDefault();
@@ -344,10 +377,7 @@ export function useTypingEngine({
         return;
       }
 
-      // CRITICAL: On Android Chrome & virtual keyboards:
-      // e.key is 'Unidentified' or 'Process', and e.keyCode is 229.
-      // We MUST NOT call preventDefault here, and MUST NOT process "Unidentified" as text!
-      // The browser will fire beforeinput / input with the real typed character.
+      // Android Chrome & virtual keyboards
       if (e.key === 'Unidentified' || e.key === 'Process' || e.keyCode === 229) {
         return;
       }
@@ -355,43 +385,16 @@ export function useTypingEngine({
       // Ignore navigation, function, and modifier keys
       if (
         [
-          'Shift',
-          'CapsLock',
-          'Control',
-          'Alt',
-          'Meta',
-          'Escape',
-          'ArrowUp',
-          'ArrowDown',
-          'ArrowLeft',
-          'ArrowRight',
-          'Home',
-          'End',
-          'PageUp',
-          'PageDown',
-          'Insert',
-          'F1',
-          'F2',
-          'F3',
-          'F4',
-          'F5',
-          'F6',
-          'F7',
-          'F8',
-          'F9',
-          'F10',
-          'F11',
-          'F12',
-          'NumLock',
-          'ScrollLock',
-          'Pause',
-          'ContextMenu',
+          'Shift', 'CapsLock', 'Control', 'Alt', 'Meta', 'Escape',
+          'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+          'Home', 'End', 'PageUp', 'PageDown', 'Insert',
+          'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
+          'NumLock', 'ScrollLock', 'Pause', 'ContextMenu',
         ].includes(e.key)
       ) {
         return;
       }
 
-      // Handle Backspace on desktop physical keyboards
       if (e.key === 'Backspace') {
         e.preventDefault();
         lastBackspaceTimestampRef.current = Date.now();
@@ -399,7 +402,6 @@ export function useTypingEngine({
         return;
       }
 
-      // Handle Tab on desktop physical keyboards
       if (e.key === 'Tab') {
         e.preventDefault();
         lastInputTimestampRef.current = Date.now();
@@ -407,7 +409,6 @@ export function useTypingEngine({
         return;
       }
 
-      // Handle Enter on desktop physical keyboards
       if (e.key === 'Enter') {
         e.preventDefault();
         lastInputTimestampRef.current = Date.now();
@@ -415,7 +416,6 @@ export function useTypingEngine({
         return;
       }
 
-      // Regular single printable characters (length === 1)
       if (e.key.length === 1) {
         e.preventDefault();
         lastInputTimestampRef.current = Date.now();
@@ -429,7 +429,6 @@ export function useTypingEngine({
     (e) => {
       const now = Date.now();
 
-      // Mobile / Virtual Backspace:
       if (e.inputType === 'deleteContentBackward' || e.inputType === 'deleteContentForward') {
         if (e.cancelable) e.preventDefault();
         if (now - lastBackspaceTimestampRef.current > 40) {
@@ -440,7 +439,6 @@ export function useTypingEngine({
         return;
       }
 
-      // Mobile / Virtual Enter / Line break:
       if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
         if (e.cancelable) e.preventDefault();
         if (now - lastInputTimestampRef.current > 40) {
@@ -451,7 +449,6 @@ export function useTypingEngine({
         return;
       }
 
-      // Mobile / Virtual Character or Word Insertion:
       if (e.data) {
         if (e.cancelable) e.preventDefault();
         if (now - lastInputTimestampRef.current > 40) {
@@ -481,52 +478,36 @@ export function useTypingEngine({
 
   const handleCompositionEnd = useCallback(
     (e) => {
-      const data = e.data;
-      if (data) {
-        const now = Date.now();
-        if (now - lastInputTimestampRef.current > 40) {
-          lastInputTimestampRef.current = now;
-          processTypedChunk(data);
-        }
-      }
-      if (e.target) {
-        e.target.value = '';
+      if (e.data) {
+        processTypedChunk(e.data);
       }
     },
     [processTypedChunk]
   );
-
-  const stats = calculateStats({
-    input: userInput,
-    target: targetText,
-    totalKeyStrokes,
-    errorCount,
-    startTime,
-    endTime,
-    errorKeys,
-    activeSeconds: getActiveSeconds(),
-  });
 
   return {
     userInput,
     cursorIndex,
     status,
     isPaused,
-    startTime,
-    endTime,
+    stats: calculateStats({
+      input: userInput,
+      target: targetText,
+      totalKeyStrokes,
+      errorCount,
+      startTime,
+      endTime,
+      errorKeys,
+      activeSeconds: getActiveSeconds(),
+    }),
     timeLeft,
-    totalKeyStrokes,
-    errorCount,
-    errorKeys,
     wpmHistory,
-    stats,
+    ghostIndex,
     handleKeyDown,
     handleBeforeInput,
     handleInput,
     handleCompositionEnd,
     resetTest,
     runCode,
-    finishTest,
-    inputRef,
   };
 }

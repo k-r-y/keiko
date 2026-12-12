@@ -19,23 +19,22 @@ Most typing tests drill random English words or out-of-context phrases. Most cod
 
 ## 💻 Authentic IDE Workspace Architecture
 
-- **Awwwards-Style Floating Pill Navigation**:
-  - Frosted glass floating pill with minimalist language switcher (`Python`, `JavaScript`, `Go`, `Rust`, `SQL`), lesson progress indicator, modern sound toggle, and theme controls.
-- **Left Sidebar File Explorer**:
-  - Structured course syllabus represented as real project files (e.g. `01_hello_print.py`, `04_create_functions.py`, `08_algorithm_bubble_sort.py`).
-  - Shows completed checkmarks `✓` and category badges. Collapsible via `Ctrl+B` / `⌘B` for full-screen focus.
-- **Editor Tabs & Contextual Task Banner**:
-  - Active file tabs (`● 04_create_functions.py`).
-  - Clear, zero-confusion task header stating **what to code** and **why it matters**.
-- **Hero Typing Editor Area**:
-  - Clean monospace line numbers (`1`, `2`, `3`...).
-  - High-contrast letter legibility, proper indentation, and responsive blinking cursor.
-  - Professional MacBook Scissor / Studio Thock audio on every keystroke.
+- **Token-Level Syntax Highlighting**:
+  - Full syntactic coloring for keywords, strings, functions, numbers, types, and comments across 12 languages. Pending code displays subtle muted syntax tones; typed characters glow vibrantly.
+- **Smart Indentation Engine**:
+  - Automatically handles leading whitespace and indentation levels upon pressing `Enter` or `Tab`. Toggleable between *Smart Indent* and *Raw Muscle Memory*.
+- **Visual Touch-Typing Keyboard Guide (`⌘J`)**:
+  - Docked on-screen mechanical keyboard matrix showing active finger placement (`Left Pinky`, `Right Index`, etc.), tactile home-row bumps, and Shift-key requirements.
+- **Ghost Cursor (Personal Best Race)**:
+  - Races against your previous personal best pace in real time with a glowing split-time indicator.
+- **Symbol Blitz Gym & Weak-Key Rehabilitation**:
+  - Specialized drills for programming delimiters (`{}`, `[]`, `()`, `=>`, `!==`, `&&`, `||`, `??`).
+  - Adaptive algorithm that analyzes your specific error keys and generates personalized training sessions.
 - **Integrated Terminal & Output Console**:
-  - Simulates real CLI execution (`$ python3 04_create_functions.py`).
-  - When you finish typing, the terminal outputs the exact execution result so you can visualize what your code accomplished.
-- **IDE Status Bar**:
-  - Live bottom status bar tracking Git branch `main`, error count, runtime version, line numbers, live WPM, and accuracy.
+  - Live in-browser JavaScript/TypeScript execution, WebAssembly Pyodide Python support, and formatted SQL result grids.
+- **Daily Coding Streaks & Verified GitHub Badges**:
+  - Consecutive day streak tracking (`🔥 3d`).
+  - Instant generation of Markdown speed badges for GitHub profile `README.md` files and shareable verification cards for Twitter/LinkedIn.
 
 ---
 
@@ -54,15 +53,19 @@ Most typing tests drill random English words or out-of-context phrases. Most cod
 | **09** | `09_algorithm_binary_search.py` | Algorithms: Searching | $O(\log n)$ Binary Search with pointers |
 | **10** | `10_database_sqlite.py` | Databases & SQL | In-memory SQLite tables, inserts, and queries |
 
-*(Tracks also available for **JavaScript**, **Go**, **Rust**, and **SQL**)*.
+*(Tracks also available for **JavaScript**, **TypeScript**, **Go**, **Rust**, **Java**, **C++**, **C#**, **PHP**, **Ruby**, **SQL**, and **Bash**)*.
 
 ---
 
 ## ⌨️ Shortcuts & Controls
-- **`Enter`**: Execute / Advance to next lesson upon completion.
-- **`Tab`**: Indent 4 spaces without losing focus.
+- **`Enter`**: Execute / Advance to next lesson upon completion; auto-indents on newlines.
+- **`Tab`**: Auto-complete block indentation to next tab stop.
 - **`Esc`**: Reset current file.
 - **`⌘B` / `Ctrl+B`**: Toggle File Explorer sidebar.
+- **`⌘I` / `Ctrl+I`**: Toggle Lesson Guide educational panel.
+- **`⌘J` / `Ctrl+J`**: Toggle On-Screen Touch-Typing Keyboard Visualizer.
+- **`⌘K` / `Ctrl+K`**: Spotlight Command Palette (search syntax, algorithms, files).
+- **`⌘Enter` / `Ctrl+Enter`**: Run code in the terminal console.
 
 ---
 
@@ -74,4 +77,7 @@ npm run dev
 
 # Build for production
 npm run build
+
+# Preview production build
+npm run preview
 ```

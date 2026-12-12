@@ -23,13 +23,16 @@ import {
   formatDuration,
   getBadgesStatus,
   clearTestHistory,
+  getDailyStreak,
 } from '../../utils/history';
+import { generateWeakKeysDrill } from '../../data/symbolDrills';
 import { getCharKeyInfo, FINGER_COLORS } from '../../data/keyboardLayout';
 import TechIcon from '../TechIcon';
 
 export default function StatsDashboard({
   theme = {},
   onStartPractice,
+  onStartTest,
 }) {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -39,6 +42,7 @@ export default function StatsDashboard({
   const history = useMemo(() => getTestHistory(), [refreshTrigger]);
   const problemKeys = useMemo(() => getProblemKeys().slice(0, 10), [refreshTrigger]);
   const badges = useMemo(() => getBadgesStatus(), [refreshTrigger]);
+  const dailyStreak = useMemo(() => getDailyStreak(), [refreshTrigger]);
 
   const handleClear = () => {
     clearTestHistory();
@@ -215,16 +219,30 @@ export default function StatsDashboard({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Problem Keys Analysis */}
         <div className="lg:col-span-2 apple-glass-card p-5 sm:p-7 rounded-2xl sm:rounded-3xl space-y-5">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h2 className="text-base font-bold text-white tracking-tight">Tricky Programming Keys</h2>
               <p className="text-xs text-[#86868b] mt-0.5">
                 Syntax characters causing typing bottlenecks and errors.
               </p>
             </div>
-            <span className="text-xs font-mono text-[#86868b] px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 shrink-0">
-              {problemKeys.length} Identified
-            </span>
+            <div className="flex items-center gap-2">
+              {problemKeys.length > 0 && onStartTest && (
+                <button
+                  onClick={() => {
+                    const drill = generateWeakKeysDrill(problemKeys);
+                    onStartTest(drill);
+                  }}
+                  className="apple-button-primary px-3 py-1 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Target className="w-3.5 h-3.5" />
+                  <span>Train Weak Keys</span>
+                </button>
+              )}
+              <span className="text-xs font-mono text-[#86868b] px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 shrink-0">
+                {problemKeys.length} Identified
+              </span>
+            </div>
           </div>
 
           {problemKeys.length === 0 ? (

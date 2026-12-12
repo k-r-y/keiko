@@ -14,8 +14,8 @@ import { LANGUAGES, CURRICULUM } from './data/curriculum';
 import { THEMES } from './utils/themes';
 import { useTypingEngine } from './hooks/useTypingEngine';
 import { soundEngine } from './utils/sound';
-import { saveTestResult } from './utils/history';
-import { executeCode } from './utils/codeRunner';
+import { saveTestResult, getPersonalBestForSnippet } from './utils/history';
+import { executeCode, initPyodideIfAvailable } from './utils/codeRunner';
 import { ArrowLeft, Timer, Code2 } from 'lucide-react';
 
 export default function App() {
@@ -37,6 +37,10 @@ export default function App() {
   });
   const [highContrast, setHighContrast] = useState(() => {
     const saved = localStorage.getItem('keiko_high_contrast') || localStorage.getItem('termtype_high_contrast');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [smartIndent, setSmartIndent] = useState(() => {
+    const saved = localStorage.getItem('keiko_smart_indent');
     return saved !== null ? saved === 'true' : true;
   });
 
@@ -102,6 +106,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('keiko_high_contrast', highContrast.toString());
   }, [highContrast]);
+
+  useEffect(() => {
+    localStorage.setItem('keiko_smart_indent', smartIndent.toString());
+  }, [smartIndent]);
+
+  useEffect(() => {
+    initPyodideIfAvailable();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('keiko_mode', activeMode);
@@ -181,6 +193,10 @@ export default function App() {
     setIsResultModalOpen(true);
   }, [activeSnippet, currentLanguage]);
 
+  const personalBest = useMemo(() => {
+    return getPersonalBestForSnippet(activeSnippet?.title || activeSnippet?.filename);
+  }, [activeSnippet?.title, activeSnippet?.filename]);
+
   // Hook into typing engine
   const {
     userInput,
@@ -189,6 +205,7 @@ export default function App() {
     isPaused,
     stats,
     timeLeft,
+    ghostIndex,
     handleKeyDown,
     handleBeforeInput,
     handleInput,
@@ -198,6 +215,8 @@ export default function App() {
   } = useTypingEngine({
     targetSnippet: activeSnippet,
     timeLimit: activeTimeLimit,
+    smartIndent,
+    personalBestWpm: personalBest?.netWpm || 0,
     onComplete: handleTestComplete,
   });
 
@@ -379,6 +398,7 @@ export default function App() {
           <StatsDashboard
             theme={theme}
             onStartPractice={() => handleSelectMode('lessons')}
+            onStartTest={handleStartTimedTest}
           />
         )}
 
@@ -473,6 +493,9 @@ export default function App() {
                 timeLimit={activeTimeLimit}
                 timeLeft={timeLeft}
                 isPaused={isPaused}
+                ghostIndex={ghostIndex}
+                smartIndent={smartIndent}
+                setSmartIndent={setSmartIndent}
               />
 
               {/* Unified Console Output Directly Beneath Editor */}
