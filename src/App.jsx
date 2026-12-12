@@ -10,18 +10,19 @@ import ResultsModal from './components/ResultsModal';
 import StatsDashboard from './components/typing/StatsDashboard';
 import PlaygroundView from './components/typing/PlaygroundView';
 import TestsView from './components/typing/TestsView';
+import AppBuildersPHThemeShowcase from '@/pages/AppBuildersPHThemeShowcase';
 import { LANGUAGES, CURRICULUM } from './data/curriculum';
 import { THEMES } from './utils/themes';
 import { useTypingEngine } from './hooks/useTypingEngine';
 import { soundEngine } from './utils/sound';
 import { saveTestResult, getPersonalBestForSnippet } from './utils/history';
 import { executeCode, initPyodideIfAvailable } from './utils/codeRunner';
-import { ArrowLeft, Timer, Code2 } from 'lucide-react';
+import { ArrowLeft, Timer } from 'lucide-react';
 
 export default function App() {
   // Theme & Sound Preferences
   const [currentTheme, setCurrentTheme] = useState(() => {
-    return localStorage.getItem('keiko_theme') || localStorage.getItem('termtype_theme') || 'apple';
+    return localStorage.getItem('keiko_theme') || localStorage.getItem('termtype_theme') || 'appbuildersph';
   });
   const [soundProfile, setSoundProfile] = useState(() => {
     return localStorage.getItem('keiko_sound') || localStorage.getItem('termtype_sound') || 'modern-scissor';
@@ -365,13 +366,13 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [isCommandPaletteOpen, isResultModalOpen, resetTest]);
 
-  const theme = THEMES[currentTheme] || THEMES.apple;
+  const theme = THEMES[currentTheme] || THEMES.appbuildersph;
 
   // Determine whether to display the editor view or a dedicated dashboard view
   const isEditing = activeMode === 'lessons' || activeOverrideSnippet !== null;
 
   return (
-    <div className={`h-screen w-screen overflow-hidden flex flex-col ${theme.bg} ${theme.text || 'text-slate-100'} font-sans select-none transition-colors`}>
+    <div className={`h-screen w-screen overflow-hidden flex flex-col ${theme.bg} ${theme.text || 'text-foreground'} font-sans select-none transition-colors`}>
       {/* 1. Clean Title Bar (macOS Window dots, brand, Typing.com mode switcher, language picker) */}
       <IDETitleBar
         currentLanguage={currentLanguage}
@@ -419,6 +420,11 @@ export default function App() {
             onSelectSnippet={handleStartPlaygroundSnippet}
             onStartCustomSnippet={handleStartPlaygroundSnippet}
           />
+        )}
+
+        {/* VIEW 3.5: AppBuildersPH Theme Showcase */}
+        {activeMode === 'theme' && !activeOverrideSnippet && (
+          <AppBuildersPHThemeShowcase />
         )}
 
         {/* VIEW 4: Core IDE Editor & Console (Used for Lessons, Active Timed Tests, and Playground Sessions) */}

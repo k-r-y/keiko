@@ -31,11 +31,12 @@ export default function IDETitleBar({
   onToggleSidebar,
   isGuideOpen,
   onToggleGuide,
-  activeMode = 'lessons', // 'lessons' | 'tests' | 'playground' | 'stats'
+  activeMode = 'lessons', // 'lessons' | 'tests' | 'playground' | 'stats' | 'theme'
   onSelectMode,
 }) {
   const activeLang = LANGUAGES.find((l) => l.id === currentLanguage) || LANGUAGES[0];
-  const theme = THEMES[currentTheme] || THEMES.apple;
+  const theme = THEMES[currentTheme] || THEMES.appbuildersph;
+  const isLightTheme = Boolean(theme.isLight);
   const streak = getDailyStreak();
 
   const toggleSound = () => {
@@ -52,10 +53,17 @@ export default function IDETitleBar({
     { id: 'tests', label: 'Benchmarks', icon: Timer },
     { id: 'playground', label: 'Playground', icon: Code },
     { id: 'stats', label: 'Analytics', icon: TrendingUp },
+    { id: 'theme', label: 'Theme', icon: Palette },
   ];
 
   return (
-    <header className="h-12 bg-black/75 backdrop-blur-3xl border-b border-white/[0.08] flex items-center justify-between px-2.5 sm:px-4 select-none text-[#86868b] z-40 shrink-0 transition-colors shadow-[0_4px_24px_rgba(0,0,0,0.5)] gap-2">
+    <header
+      className={`h-12 flex items-center justify-between px-2.5 sm:px-4 select-none z-40 shrink-0 transition-colors gap-2 ${
+        isLightTheme
+          ? 'bg-card border-b border-border text-muted-foreground shadow-sm'
+          : 'bg-black/75 backdrop-blur-3xl border-b border-white/[0.08] text-[#86868b] shadow-[0_4px_24px_rgba(0,0,0,0.5)]'
+      }`}
+    >
       {/* 1. Left: Authentic macOS Window Controls & Minimalist Brand */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         {/* macOS Traffic Lights */}
@@ -65,13 +73,15 @@ export default function IDETitleBar({
           <div className="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29]/80 shadow-[inset_0_1px_1px_rgba(255,255,255,0.4)]" />
         </div>
 
-        {/* Minimalist Apple-Style Brand */}
+        {/* Minimalist Brand */}
         <div className="flex items-center gap-2 font-sans">
           <button
             onClick={() => onSelectMode && onSelectMode('lessons')}
-            className="font-bold text-xs sm:text-sm text-[#f5f5f7] tracking-tight hover:text-white transition-colors cursor-pointer flex items-center gap-1.5"
+            className={`font-bold text-xs sm:text-sm tracking-tight transition-colors cursor-pointer flex items-center gap-1.5 ${
+              isLightTheme ? 'text-foreground hover:text-primary' : 'text-[#f5f5f7] hover:text-white'
+            }`}
           >
-            <span className="bg-gradient-to-r from-white via-white to-slate-400 bg-clip-text text-transparent">Keiko</span>
+            <span className={isLightTheme ? 'text-foreground' : 'bg-gradient-to-r from-white via-white to-slate-400 bg-clip-text text-transparent'}>Keiko</span>
           </button>
 
           {/* Daily Streak Badge */}
@@ -101,8 +111,14 @@ export default function IDETitleBar({
         </div>
       </div>
 
-      {/* 2. Center: Apple HIG Segmented Capsule Navigation */}
-      <nav className="flex items-center p-0.5 sm:p-1 rounded-full bg-white/[0.05] border border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] font-sans shrink-0">
+      {/* 2. Center: Segmented Capsule Navigation */}
+      <nav
+        className={`flex items-center p-0.5 sm:p-1 rounded-full border font-sans shrink-0 ${
+          isLightTheme
+            ? 'bg-muted border-border'
+            : 'bg-white/[0.05] border-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+        }`}
+      >
         {modes.map((m) => {
           const Icon = m.icon;
           const isActive = activeMode === m.id;
@@ -112,12 +128,16 @@ export default function IDETitleBar({
               onClick={() => onSelectMode && onSelectMode(m.id)}
               className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-xs font-medium transition-all cursor-pointer ${
                 isActive
-                  ? 'bg-white text-black font-semibold shadow-[0_2px_10px_rgba(255,255,255,0.2)]'
-                  : 'text-[#86868b] hover:text-[#f5f5f7] hover:bg-white/[0.04]'
+                  ? isLightTheme
+                    ? 'bg-primary text-primary-foreground font-semibold shadow-sm'
+                    : 'bg-white text-black font-semibold shadow-[0_2px_10px_rgba(255,255,255,0.2)]'
+                  : isLightTheme
+                    ? 'text-muted-foreground hover:text-foreground hover:bg-card/70'
+                    : 'text-[#86868b] hover:text-[#f5f5f7] hover:bg-white/[0.04]'
               }`}
               title={m.label}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-black' : ''}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? (isLightTheme ? 'text-primary-foreground' : 'text-black') : ''}`} />
               <span className="hidden md:inline">{m.label}</span>
             </button>
           );
@@ -197,16 +217,24 @@ export default function IDETitleBar({
 
         {/* Theme Picker */}
         <div className="relative group hidden md:block">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-[#86868b] hover:text-[#f5f5f7] transition-colors cursor-pointer text-xs">
-            <Palette className="w-3.5 h-3.5 text-[#86868b]" />
+          <div
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-colors cursor-pointer text-xs ${
+              isLightTheme
+                ? 'bg-muted hover:bg-accent border-border text-foreground'
+                : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-[#86868b] hover:text-[#f5f5f7]'
+            }`}
+          >
+            <Palette className={`w-3.5 h-3.5 ${isLightTheme ? 'text-primary' : 'text-[#86868b]'}`} />
             <select
               value={currentTheme}
               onChange={(e) => setTheme(e.target.value)}
-              className="appearance-none bg-transparent text-[#f5f5f7] focus:outline-none cursor-pointer pr-1 text-xs font-medium"
+              className={`appearance-none bg-transparent focus:outline-none cursor-pointer pr-1 text-xs font-medium ${
+                isLightTheme ? 'text-foreground' : 'text-[#f5f5f7]'
+              }`}
               aria-label="Select Theme"
             >
               {Object.entries(THEMES).map(([id, t]) => (
-                <option key={id} value={id} className="bg-[#121216] text-[#f5f5f7]">
+                <option key={id} value={id} className={isLightTheme ? 'bg-card text-card-foreground' : 'bg-[#121216] text-[#f5f5f7]'}>
                   {t.name}
                 </option>
               ))}

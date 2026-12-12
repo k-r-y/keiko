@@ -1,0 +1,61 @@
+:root {
+  --background: #f5f5f5;
+  --foreground: #0e1a13;
+  --card: #ffffff;
+  --card-foreground: #0e1a13;
+  --popover: #ffffff;
+  --popover-foreground: #0e1a13;
+  --primary: #16a34a;
+  --primary-foreground: #ffffff;
+  --secondary: #0e1a13;
+  --secondary-foreground: #ffffff;
+  --muted: #ececec;
+  --muted-foreground: #5d6c63;
+  --accent: #e7f7ed;
+  --accent-foreground: #15803d;
+  --destructive: #f4634f;
+  --border: rgba(14, 26, 19, 0.08);
+  --input: rgba(14, 26, 19, 0.13);
+  --ring: #16a34a;
+  --radius: 1rem;
+
+  --theme-destructive-foreground: #ffffff;
+  --theme-success: #16a34a;
+  --theme-warning: #f0ad35;
+  --theme-info: #1d9bf0;
+  --theme-overlay: rgba(14, 26, 19, 0.42);
+  --theme-font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --theme-font-display: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --theme-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --theme-shadow-md: 0 4px 12px rgba(14, 26, 19, 0.06), 0 16px 40px rgba(14, 26, 19, 0.08);
+  --theme-duration-fast: 160ms;
+  --theme-duration-base: 260ms;
+  --theme-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--theme-font-sans);
+  --font-display: var(--theme-font-display);
+  --font-mono: var(--theme-font-mono);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+}
