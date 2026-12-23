@@ -22,7 +22,7 @@ import { ArrowLeft, Timer } from 'lucide-react';
 export default function App() {
   // Theme & Sound Preferences
   const [currentTheme, setCurrentTheme] = useState(() => {
-    return localStorage.getItem('keiko_theme') || localStorage.getItem('termtype_theme') || 'appbuildersph';
+    return localStorage.getItem('keiko_theme_v2') || 'appbuildersph';
   });
   const [soundProfile, setSoundProfile] = useState(() => {
     return localStorage.getItem('keiko_sound') || localStorage.getItem('termtype_sound') || 'modern-scissor';
@@ -89,7 +89,7 @@ export default function App() {
 
   // Persist settings
   useEffect(() => {
-    localStorage.setItem('keiko_theme', currentTheme);
+    localStorage.setItem('keiko_theme_v2', currentTheme);
   }, [currentTheme]);
 
   useEffect(() => {

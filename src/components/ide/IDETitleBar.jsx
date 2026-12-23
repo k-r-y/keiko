@@ -144,25 +144,37 @@ export default function IDETitleBar({
         })}
       </nav>
 
-      {/* 3. Right: Clean Apple Controls & Language Picker */}
+      {/* 3. Right: Controls & Language Picker */}
       <div className="flex items-center gap-1.5 sm:gap-2 font-sans shrink-0">
         {/* PRIMARY LANGUAGE PICKER */}
         <div className="relative flex items-center">
-          <div className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.09] border border-white/10 hover:border-white/20 transition-all shadow-sm cursor-pointer">
+          <div
+            className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 rounded-full border transition-all shadow-sm cursor-pointer ${
+              isLightTheme
+                ? 'bg-muted hover:bg-accent border-border text-foreground'
+                : 'bg-white/[0.05] hover:bg-white/[0.09] border-white/10 hover:border-white/20'
+            }`}
+          >
             <TechIcon id={currentLanguage} className="w-3.5 h-3.5 shrink-0" />
             <select
               value={currentLanguage}
               onChange={(e) => onSelectLanguage(e.target.value)}
-              className="bg-transparent text-[#f5f5f7] font-sans text-xs font-medium focus:outline-none cursor-pointer pr-1 appearance-none tracking-tight max-w-[50px] sm:max-w-none truncate"
+              className={`bg-transparent font-sans text-xs font-medium focus:outline-none cursor-pointer pr-1 appearance-none tracking-tight max-w-[50px] sm:max-w-none truncate ${
+                isLightTheme ? 'text-foreground' : 'text-[#f5f5f7]'
+              }`}
               aria-label="Select Language"
             >
               {LANGUAGES.map((l) => (
-                <option key={l.id} value={l.id} className="bg-[#121216] text-[#f5f5f7] py-1.5">
+                <option
+                  key={l.id}
+                  value={l.id}
+                  className={isLightTheme ? 'bg-card text-card-foreground py-1.5' : 'bg-[#121216] text-[#f5f5f7] py-1.5'}
+                >
                   {l.name}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3 h-3 text-[#86868b] pointer-events-none hidden sm:inline" />
+            <ChevronDown className={`w-3 h-3 pointer-events-none hidden sm:inline ${isLightTheme ? 'text-muted-foreground' : 'text-[#86868b]'}`} />
           </div>
         </div>
 
@@ -171,9 +183,13 @@ export default function IDETitleBar({
           <button
             onClick={onToggleSidebar}
             className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium transition-all border cursor-pointer ${
-              isSidebarOpen 
-                ? 'bg-white/[0.15] text-[#f5f5f7] border-white/20 shadow-sm' 
-                : 'text-[#86868b] hover:text-[#f5f5f7] border-white/10 hover:bg-white/[0.04]'
+              isLightTheme
+                ? isSidebarOpen
+                  ? 'bg-accent text-accent-foreground border-primary/30 shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground border-border bg-muted/60'
+                : isSidebarOpen
+                  ? 'bg-white/[0.15] text-[#f5f5f7] border-white/20 shadow-sm'
+                  : 'text-[#86868b] hover:text-[#f5f5f7] border-white/10 hover:bg-white/[0.04]'
             }`}
             title="Toggle Lessons Sidebar (⌘B)"
           >
@@ -187,13 +203,17 @@ export default function IDETitleBar({
           <button
             onClick={onToggleGuide}
             className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-xs font-medium transition-all border cursor-pointer ${
-              isGuideOpen 
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm' 
-                : 'text-[#86868b] hover:text-[#f5f5f7] border-white/10 hover:bg-white/[0.04]'
+              isLightTheme
+                ? isGuideOpen
+                  ? 'bg-accent text-accent-foreground border-primary/30 shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground border-border bg-muted/60'
+                : isGuideOpen
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 shadow-sm'
+                  : 'text-[#86868b] hover:text-[#f5f5f7] border-white/10 hover:bg-white/[0.04]'
             }`}
             title="Toggle Lesson Guide (⌘I)"
           >
-            <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
+            <BookOpen className={`w-3.5 h-3.5 ${isLightTheme ? 'text-primary' : 'text-emerald-400'}`} />
             <span className="hidden xl:inline">Guide</span>
           </button>
         )}
@@ -202,9 +222,13 @@ export default function IDETitleBar({
         <button
           onClick={toggleSound}
           className={`p-1.5 rounded-full transition-all border cursor-pointer ${
-            soundProfile !== 'off'
-              ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10'
-              : 'border-white/10 text-[#86868b] hover:text-[#f5f5f7] bg-white/[0.03]'
+            isLightTheme
+              ? soundProfile !== 'off'
+                ? 'border-primary/30 text-accent-foreground bg-accent'
+                : 'border-border text-muted-foreground hover:text-foreground bg-muted/60'
+              : soundProfile !== 'off'
+                ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/10'
+                : 'border-white/10 text-[#86868b] hover:text-[#f5f5f7] bg-white/[0.03]'
           }`}
           title={soundProfile !== 'off' ? `Audio On (${soundProfile})` : 'Audio Muted'}
         >
